@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Status {
+  VIEWED
+  DENIED
+}
+
+model User {
+  id         String   @id
+  username   String   @unique
+  password   String
+  created_at DateTime @default(now())
+
+  vault_items VaultItem[]
+}
+
+model VaultItem {
+  id         String   @id
+  user_id    String
+  content    String
+  title      String
+  is_deleted Boolean  @default(false)
+  created_at DateTime @default(now())
+
+  creator   User            @relation(fields: [user_id], references: [id])
+  links     ShareableLink[]
+  auditLogs AuditLogs[]
+}
+
+model ShareableLink {
+  id         String   @id
+  item_id    String
+  password   String?
+  link       String   @default("")
+  expires_at DateTime @default(now())
+  view_limit Int
+  view_count Int      @default(0)
+
+  item      VaultItem   @relation(fields: [item_id], references: [id])
+  auditLogs AuditLogs[]
+}
+
+model AuditLogs {
+  id         String   @id
+  item_id    String
+  link_id    String
+  source_ip  String
+  status     Status
+  created_at DateTime @default(now())
+
+  link ShareableLink @relation(fields: [link_id], references: [id])
+  item VaultItem     @relation(fields: [item_id], references: [id])
+}
